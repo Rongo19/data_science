@@ -1,0 +1,181 @@
+import sys
+if 'google.colab' in sys.modules:
+  %pip install PyMuPDF
+  %pip install fpdf
+
+import fitz
+import nltk
+import spacy
+from nltk.tokenize import word_tokenize
+from nltk.corpus import stopwords
+from nltk.stem import PorterStemmer, WordNetLemmatizer
+from nltk import pos_tag
+
+nltk.download('stopwords')
+nltk.download('wordnet')
+nltk.download('punkt')
+nltk.download('punkt_tab') # Added to resolve the LookupError
+
+from fpdf import FPDF
+
+def create_test_pdf(filename):
+    pdf = FPDF()
+    pdf.add_page()
+    pdf.set_font("Arial", size=12)
+
+    # Text designed to trigger all NLP steps
+    content = (
+        "NLP Preprocessing Test Data\n\n"
+        "Natural Language Processing (NLP) is a subfield of linguistics and artificial intelligence. "
+        "The researchers are studying various techniques in 2026. "
+        "Running, runs, and ran are forms of the verb 'run'. "
+        "Apple was founded by Steve Jobs in Cupertino, California. "
+        "The dogs are barking loudly while the cats are sleeping peacefully!\n\n"
+        "Another paragraph for demonstration purposes. "
+        "This should help in making the document more substantial. "
+        "Machine learning algorithms are increasingly used in various applications. "
+        "Data scientists often work with large datasets to train their models. "
+        "The weather today is sunny and bright, a perfect day for outdoor activities. "
+        "Many people enjoy hiking and exploring nature during their free time. "
+        "Books provide a great escape and an opportunity to learn new things. "
+        "The internet has revolutionized the way we access information and communicate. "
+        "Artificial intelligence continues to advance, bringing new capabilities to technology."
+    )
+
+    pdf.multi_cell(0, 10, txt=content)
+    pdf.output(filename)
+    print(f"File '{filename}' has been created!")
+
+create_test_pdf("nlp_test_input.pdf")
+
+# Setup resources from your guide
+nlp = spacy.load('en_core_web_sm')
+stop_words = set(stopwords.words('english'))
+lemmatizer = WordNetLemmatizer()
+stemmer = PorterStemmer()
+
+def process_pdf_nlp(file_path):
+    # Extract Text
+    doc = fitz.open(file_path)
+    text = " ".join([page.get_text() for page in doc])
+
+    # 1. Tokenization (Word)
+    tokens = word_tokenize(text)
+
+    # 2. Stop Words Removal
+    filtered_tokens = [w for w in tokens if w.lower() not in stop_words and w.isalnum()]
+
+    # 3. POS Tagging
+    pos_tags = pos_tag(filtered_tokens)
+
+    # 4. Stemming (Porter)
+    stemmed = [stemmer.stem(w) for w in filtered_tokens]
+
+    # 5. Lemmatization (using spaCy for higher accuracy)
+    # We use a smaller chunk of text for spaCy to avoid memory issues with large PDFs
+    spacy_doc = nlp(text[:5000])
+    lemmas = [(token.text, token.lemma_) for token in spacy_doc if not token.is_stop]
+
+    formatted_output = (
+        f"Tokens: {tokens[:10]}\n"
+        f"POS Tags: {pos_tags[:10]}\n"
+        f"Stems: {stemmed[:10]}\n"
+        f"Lemmas: {lemmas[:10]}"
+    )
+    return {
+        "tokens": tokens,
+        "filtered_tokens": filtered_tokens,
+        "pos_tags": pos_tags,
+        "stemmed": stemmed,
+        "lemmas": lemmas,
+        "formatted_output": formatted_output
+    }
+
+
+nlp_results = process_pdf_nlp('nlp_test_input.pdf')
+print(nlp_results['formatted_output'])
+
+import collections
+import math
+
+def compute_tf(word_list):
+    """Calculates Term Frequency (TF) for a list of words."""
+    tf_scores = collections.Counter(word_list)
+    total_words = len(word_list)
+    if total_words == 0:
+        return {}
+    for word in tf_scores:
+        tf_scores[word] = tf_scores[word] / total_words
+    return tf_scores
+
+def compute_idf(corpus_documents):
+    """Calculates Inverse Document Frequency (IDF) for a corpus of documents.
+    Each document in corpus_documents should be a list of words."""
+    if not corpus_documents:
+        return {}
+
+    num_documents = len(corpus_documents)
+    doc_freq = collections.defaultdict(int)
+
+    for document in corpus_documents:
+        # Get unique words in the document to count document frequency
+        for word in set(document):
+            doc_freq[word] += 1
+
+    idf_scores = {}
+    for word, count in doc_freq.items():
+        idf_scores[word] = math.log(num_documents / (1 + count)) # Add 1 to denominator to avoid division by zero and smooth IDF
+    return idf_scores
+
+def compute_tfidf(document_tokens, idf_scores):
+    """Calculates TF-IDF scores for a single document given its tokens and pre-computed IDF scores."""
+    tf_scores = compute_tf(document_tokens)
+    tfidf_scores = {}
+    for word, tf in tf_scores.items():
+        tfidf_scores[word] = tf * idf_scores.get(word, 0) # If word not in IDF, its IDF is effectively 0
+    return tfidf_scores
+
+# --- Execute TF-IDF for our document ---
+
+# Get the filtered tokens from the processed PDF
+# We call process_pdf_nlp again to ensure we get the latest processed data structure
+processed_data_for_tfidf = process_pdf_nlp('nlp_test_input.pdf')
+document_tokens = processed_data_for_tfidf['filtered_tokens']
+
+print("--- Term Frequency (TF) ---")
+tf_scores = compute_tf(document_tokens)
+# Sort TF scores for better readability
+sorted_tf = sorted(tf_scores.items(), key=lambda item: item[1], reverse=True)
+for word, score in sorted_tf[:15]: # Display top 15 TF scores
+    print(f"  {word}: {score:.4f}")
+
+print("\n--- Inverse Document Frequency (IDF) (Conceptual for a single document) ---")
+print("  For a single document, IDF is often not meaningful as it measures rarity across a *corpus* of documents.")
+print("  If this were part of a larger corpus, words appearing in fewer documents would have higher IDF scores.")
+print("  To calculate TF-IDF properly, we need a list of document token lists for `compute_idf`.")
+
+# As an example, let's create a small dummy corpus to demonstrate IDF calculation
+# and then compute TF-IDF using this dummy corpus.
+dummy_corpus_tokens = [
+    ["NLP", "text", "processing", "machine"],
+    ["machine", "learning", "NLP", "intelligence"],
+    ["text", "mining", "data", "science", "algorithms"]
+]
+
+# Include our current document's tokens in the corpus for a more representative IDF calculation
+corpus_for_idf = [document_tokens] + dummy_corpus_tokens
+
+idf_scores = compute_idf(corpus_for_idf)
+print("\n--- IDF scores with a small dummy corpus (including our document) ---")
+print("  (Words with higher IDF are rarer in the *entire corpus*)")
+sorted_idf = sorted(idf_scores.items(), key=lambda item: item[1], reverse=True)
+for word, score in sorted_idf[:15]: # Display top 15 IDF scores from the dummy corpus
+    print(f"  {word}: {score:.4f}")
+
+print("\n--- TF-IDF Scores (for our document, using dummy corpus IDF) ---")
+print("  (Words important to our document relative to the corpus)")
+tfidf_scores = compute_tfidf(document_tokens, idf_scores)
+sorted_tfidf = sorted(tfidf_scores.items(), key=lambda item: item[1], reverse=True)
+for word, score in sorted_tfidf[:15]: # Display top 15 TF-IDF scores for our document
+    print(f"  {word}: {score:.4f}")
+

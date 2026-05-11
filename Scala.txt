@@ -1,0 +1,465 @@
+# Simple Step-by-Step Guide
+
+## SCALA Program using Apache Spark on Ubuntu/WSL
+
+We’ll do this in the easiest possible way.
+
+Goal:
+
+```text id="f7m2qp"
+Install Java
+↓
+Install Scala
+↓
+Install Spark
+↓
+Write Simple Scala Program
+↓
+Run Program using Spark
+```
+
+We’ll use:
+
+* WSL Ubuntu 20.04
+* Scala
+* Apache Spark
+
+---
+
+# What is Spark?
+
+Apache Spark is a fast big-data processing framework.
+
+It is used for:
+
+* Big data processing
+* Machine learning
+* Data analysis
+* Streaming
+
+Spark commonly uses:
+
+* Scala
+* Python
+* Java
+
+---
+
+# PART 1 — CHECK JAVA
+
+# STEP 1 — Open Ubuntu Terminal
+
+Open:
+
+```text id="t4x8vn"
+Ubuntu 20.04
+```
+
+---
+
+# STEP 2 — Check Java
+
+Run:
+
+```bash id="m1q7rp"
+java -version
+```
+
+---
+
+## If Java NOT Installed
+
+Install Java:
+
+```bash id="v8m3tk"
+sudo apt update
+sudo apt install openjdk-8-jdk -y
+```
+
+Check again:
+
+```bash id="y5q2vn"
+java -version
+```
+
+---
+
+# PART 2 — INSTALL SCALA
+
+Install:
+
+## Scala
+
+Run:
+
+```bash id="k7m1xp"
+sudo apt install scala -y
+```
+
+---
+
+# STEP — Check Scala
+
+Run:
+
+```bash id="p4x9rq"
+scala -version
+```
+
+Expected:
+
+```text id="u2m6vk"
+Scala code runner version 2.x.x
+```
+
+---
+
+# PART 3 — INSTALL SPARK
+
+Install:
+
+## Apache Spark
+
+---
+
+# STEP 1 — Download Spark
+
+Run:
+
+```bash id="q8m4tp"
+wget https://downloads.apache.org/spark/spark-3.5.1/spark-3.5.1-bin-hadoop3.tgz
+```
+
+---
+
+# STEP 2 — Extract Spark
+
+Run:
+
+```bash id="w3x7rn"
+tar -xvzf spark-3.5.1-bin-hadoop3.tgz
+```
+
+---
+
+# STEP 3 — Move Spark Folder
+
+Run:
+
+```bash id="n6m2vp"
+sudo mv spark-3.5.1-bin-hadoop3 /usr/local/spark
+```
+
+---
+
+# PART 4 — CONFIGURE SPARK
+
+# STEP 1 — Open bashrc
+
+Run:
+
+```bash id="b9x5tk"
+nano ~/.bashrc
+```
+
+Add these lines at bottom:
+
+```bash id="r2m8qp"
+export SPARK_HOME=/usr/local/spark
+export PATH=$PATH:$SPARK_HOME/bin:$SPARK_HOME/sbin
+```
+
+---
+
+# STEP 2 — Save File
+
+Press:
+
+```text id="x1m4vn"
+CTRL + X
+Y
+ENTER
+```
+
+---
+
+# STEP 3 — Reload bashrc
+
+Run:
+
+```bash id="k5q7rp"
+source ~/.bashrc
+```
+
+---
+
+# STEP 4 — Check Spark
+
+Run:
+
+```bash id="u8m3tk"
+spark-shell
+```
+
+If successful:
+
+```text id="v4x9rn"
+Spark context available
+Scala>
+```
+
+That means Spark installed successfully.
+
+Exit using:
+
+```scala id="m7q2vp"
+:quit
+```
+
+---
+
+# PART 5 — WRITE SIMPLE SCALA PROGRAM
+
+Now we’ll create a simple Scala Spark program.
+
+Goal:
+
+```text id="p1x6tk"
+Add numbers using Spark
+```
+
+---
+
+# STEP 1 — Create Scala File
+
+Run:
+
+```bash id="y3m8qp"
+nano SimpleSpark.scala
+```
+
+---
+
+# STEP 2 — Paste Program
+
+```scala id="n5x2rn"
+object SimpleSpark {
+  def main(args: Array[String]): Unit = {
+
+    val numbers = List(10, 20, 30, 40, 50)
+
+    val sum = numbers.sum
+
+    println("Numbers: " + numbers)
+
+    println("Sum = " + sum)
+  }
+}
+```
+
+---
+
+# STEP 3 — Save File
+
+Press:
+
+```text id="w8m4vp"
+CTRL + X
+Y
+ENTER
+```
+
+---
+
+# PART 6 — COMPILE PROGRAM
+
+Run:
+
+```bash id="q2x7tk"
+scalac SimpleSpark.scala
+```
+
+This creates class files.
+
+---
+
+# PART 7 — RUN PROGRAM
+
+Run:
+
+```bash id="k6m1rq"
+scala SimpleSpark
+```
+
+---
+
+# OUTPUT
+
+```text id="m9x5vn"
+Numbers: List(10, 20, 30, 40, 50)
+Sum = 150
+```
+
+---
+
+# SIMPLE SPARK PROGRAM USING RDD
+
+Now let’s do an actual Spark program.
+
+---
+
+# STEP 1 — Create Spark Program
+
+Run:
+
+```bash id="t4m8qp"
+nano SparkRDD.scala
+```
+
+---
+
+# STEP 2 — Paste Code
+
+```scala id="x7q3rn"
+import org.apache.spark.sql.SparkSession
+
+object SparkRDD {
+  def main(args: Array[String]): Unit = {
+
+    val spark = SparkSession.builder
+      .appName("Simple Spark Program")
+      .master("local[*]")
+      .getOrCreate()
+
+    val sc = spark.sparkContext
+
+    val numbers = sc.parallelize(List(1,2,3,4,5))
+
+    val result = numbers.reduce(_ + _)
+
+    println("Sum = " + result)
+
+    spark.stop()
+  }
+}
+```
+
+---
+
+# STEP 3 — Save
+
+```text id="v1m6tk"
+CTRL + X
+Y
+ENTER
+```
+
+---
+
+# PART 8 — RUN SPARK PROGRAM
+
+Run:
+
+```bash id="p5x9rn"
+spark-shell
+```
+
+OR compile/run using Spark.
+
+Simpler college practical method:
+
+```bash id="u3m7vp"
+spark-submit SparkRDD.scala
+```
+
+---
+
+# EXPECTED OUTPUT
+
+```text id="r8q2tk"
+Sum = 15
+```
+
+---
+
+# VERY SIMPLE ALTERNATIVE USING spark-shell
+
+This is easiest for practicals.
+
+Run:
+
+```bash id="y6m1rq"
+spark-shell
+```
+
+Then directly type:
+
+```scala id="k9x4vp"
+val numbers = List(1,2,3,4,5)
+
+val sum = numbers.sum
+
+println(sum)
+```
+
+Output:
+
+```text id="w2m8rn"
+15
+```
+
+---
+
+# COMPLETE FLOW
+
+```text id="x5q3tk"
+Install Java
+↓
+Install Scala
+↓
+Install Spark
+↓
+Open spark-shell
+↓
+Write Scala Code
+↓
+Run Program
+```
+
+---
+
+# IMPORTANT COMMANDS
+
+| Command                   | Purpose                |
+| ------------------------- | ---------------------- |
+| `scala -version`          | Check Scala            |
+| `spark-shell`             | Open Spark Scala shell |
+| `scalac file.scala`       | Compile Scala          |
+| `scala filename`          | Run Scala              |
+| `spark-submit file.scala` | Run Spark program      |
+
+---
+
+# SIMPLE VIVA EXPLANATION
+
+You can say:
+
+> “Apache Spark is a fast distributed processing framework used for big data analytics.”
+
+And:
+
+> “Scala is the primary programming language used in Spark.”
+
+---
+
+# MOST IMPORTANT PRACTICAL PROGRAM
+
+```scala id="j4m7vp"
+val numbers = List(1,2,3,4,5)
+
+val sum = numbers.sum
+
+println(sum)
+```
+
+Very small, easy, and works for demonstration.

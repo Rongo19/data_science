@@ -1,0 +1,111 @@
+import sys
+if 'google.colab' in sys.modules:
+  %pip install PyMuPDF
+  %pip install fpdf
+
+import fitz
+import nltk
+import spacy
+from nltk.tokenize import word_tokenize
+from nltk.corpus import stopwords
+from nltk.stem import PorterStemmer, WordNetLemmatizer
+from nltk import pos_tag
+
+nltk.download('stopwords')
+nltk.download('wordnet')
+nltk.download('punkt')
+nltk.download('averaged_perceptron_tagger_eng') # Added to resolve the LookupError
+
+from fpdf import FPDF
+
+def create_test_pdf(filename):
+    pdf = FPDF()
+    pdf.add_page()
+    pdf.set_font("Arial", size=12)
+
+    # Text designed to trigger all NLP steps
+    content = (
+        "NLP Preprocessing Test Data\n\n"
+        "Natural Language Processing (NLP) is a subfield of linguistics and artificial intelligence. "
+        "The researchers are studying various techniques in 2026. "
+        "Running, runs, and ran are forms of the verb 'run'. "
+        "Apple was founded by Steve Jobs in Cupertino, California. "
+        "The dogs are barking loudly while the cats are sleeping peacefully!\n\n"
+        "Another paragraph for demonstration purposes. "
+        "This should help in making the document more substantial. "
+        "Machine learning algorithms are increasingly used in various applications. "
+        "Data scientists often work with large datasets to train their models. "
+        "The weather today is sunny and bright, a perfect day for outdoor activities. "
+        "Many people enjoy hiking and exploring nature during their free time. "
+        "Books provide a great escape and an opportunity to learn new things. "
+        "The internet has revolutionized the way we access information and communicate. "
+        "Artificial intelligence continues to advance, bringing new capabilities to technology."
+    )
+
+    pdf.multi_cell(0, 10, txt=content)
+    pdf.output(filename)
+    print(f"File '{filename}' has been created!")
+
+create_test_pdf("nlp_test_input.pdf")
+
+# Setup resources from your guide
+nlp = spacy.load('en_core_web_sm')
+stop_words = set(stopwords.words('english'))
+lemmatizer = WordNetLemmatizer()
+stemmer = PorterStemmer()
+
+def process_pdf_nlp(file_path):
+    # Extract Text
+    doc = fitz.open(file_path)
+    text = " ".join([page.get_text() for page in doc])
+
+    # 1. Tokenization (Word)
+    tokens = word_tokenize(text)
+
+    # 2. Stop Words Removal
+    filtered_tokens = [w for w in tokens if w.lower() not in stop_words and w.isalnum()]
+
+    # 3. POS Tagging
+    pos_tags = pos_tag(filtered_tokens)
+
+    # 4. Stemming (Porter)
+    stemmed = [stemmer.stem(w) for w in filtered_tokens]
+
+    # 5. Lemmatization (using spaCy for higher accuracy)
+    # We use a smaller chunk of text for spaCy to avoid memory issues with large PDFs
+    spacy_doc = nlp(text[:5000])
+    lemmas = [(token.text, token.lemma_) for token in spacy_doc if not token.is_stop]
+
+    formatted_output = (
+        f"Tokens: {tokens[:10]}\n"
+        f"POS Tags: {pos_tags[:10]}\n"
+        f"Stems: {stemmed[:10]}\n"
+        f"Lemmas: {lemmas[:10]}"
+    )
+    return {
+        "tokens": tokens,
+        "filtered_tokens": filtered_tokens,
+        "pos_tags": pos_tags,
+        "stemmed": stemmed,
+        "lemmas": lemmas,
+        "formatted_output": formatted_output
+    }
+
+
+nlp_results = process_pdf_nlp('nlp_test_input.pdf')
+print(nlp_results['formatted_output'])
+
+from sklearn.feature_extraction.text import TfidfVectorizer
+
+documents = [
+    "Text analytics is useful",
+    "Text data analysis is important",
+    "Analytics includes text processing"
+]
+
+vectorizer = TfidfVectorizer()
+tfidf_matrix = vectorizer.fit_transform(documents)
+
+print("Feature Names:", vectorizer.get_feature_names_out())
+print("TF-IDF Matrix:\n", tfidf_matrix.toarray())
+

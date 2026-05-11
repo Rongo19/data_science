@@ -1,0 +1,589 @@
+# Complete Beginner Guide
+
+## Hadoop + Impala on WSL Ubuntu (Step by Step)
+
+This guide covers EVERYTHING:
+
+```text id="m0r8xt"
+1. Check WSL
+2. Install Ubuntu
+3. Install Java
+4. Check Hadoop/Impala installed or not
+5. Install Hadoop
+6. Configure Hadoop
+7. Start Hadoop
+8. Install Impala
+9. Start Impala
+10. Perform Practical
+```
+
+We’ll use:
+
+* Windows
+* WSL2
+* Ubuntu 20.04
+
+---
+
+# PART 1 — CHECK WSL
+
+# STEP 1 — Open PowerShell
+
+Press:
+
+```text id="z7n2lv"
+Windows + X
+```
+
+Open:
+
+```text id="j4x8rc"
+Windows PowerShell
+```
+
+---
+
+# STEP 2 — Check WSL Installed
+
+Run:
+
+```powershell id="v1m5ky"
+wsl --list --verbose
+```
+
+If installed properly:
+
+```text id="f9q3tw"
+Ubuntu-20.04 Running 2
+```
+
+---
+
+# IF UBUNTU NOT INSTALLED
+
+Install Ubuntu:
+
+```powershell id="e6r8pn"
+wsl --install -d Ubuntu-20.04
+```
+
+Restart PC if required.
+
+---
+
+# PART 2 — OPEN UBUNTU
+
+Open Start Menu.
+
+Search:
+
+```text id="u2v7qm"
+Ubuntu 20.04
+```
+
+Open it.
+
+Linux terminal opens.
+
+---
+
+# PART 3 — UPDATE UBUNTU
+
+Run:
+
+```bash id="w4x1nc"
+sudo apt update
+```
+
+Then:
+
+```bash id="t7q5vb"
+sudo apt upgrade -y
+```
+
+---
+
+# PART 4 — INSTALL JAVA
+
+OpenJDK is required for Hadoop.
+
+Install Java:
+
+```bash id="r3m8zl"
+sudo apt install openjdk-8-jdk -y
+```
+
+---
+
+# STEP — Check Java
+
+Run:
+
+```bash id="k1v9pt"
+java -version
+```
+
+Expected:
+
+```text id="n6x4wr"
+openjdk version "1.8..."
+```
+
+---
+
+# PART 5 — CHECK HADOOP INSTALLED OR NOT
+
+Run:
+
+```bash id="y5m2qv"
+hadoop version
+```
+
+---
+
+## If Installed
+
+You’ll see:
+
+```text id="q8r7tn"
+Hadoop 3.x.x
+```
+
+Then skip to configuration section.
+
+---
+
+## If NOT Installed
+
+You’ll see:
+
+```text id="m4k1zp"
+command not found
+```
+
+Then continue below.
+
+---
+
+# PART 6 — INSTALL HADOOP
+
+Install:
+
+## Apache Hadoop
+
+---
+
+# STEP 1 — Download Hadoop
+
+Run:
+
+```bash id="p2n8vx"
+wget https://downloads.apache.org/hadoop/common/hadoop-3.3.6/hadoop-3.3.6.tar.gz
+```
+
+---
+
+# STEP 2 — Extract Hadoop
+
+Run:
+
+```bash id="g7q1wm"
+tar -xvzf hadoop-3.3.6.tar.gz
+```
+
+---
+
+# STEP 3 — Move Hadoop
+
+Run:
+
+```bash id="c4x9rb"
+sudo mv hadoop-3.3.6 /usr/local/hadoop
+```
+
+---
+
+# PART 7 — CONFIGURE HADOOP
+
+# STEP 1 — Open bashrc
+
+Run:
+
+```bash id="j6v2pk"
+nano ~/.bashrc
+```
+
+Add these lines at bottom:
+
+```bash id="d8m5ty"
+export JAVA_HOME=/usr/lib/jvm/java-8-openjdk-amd64
+export HADOOP_HOME=/usr/local/hadoop
+export PATH=$PATH:$HADOOP_HOME/bin:$HADOOP_HOME/sbin
+```
+
+---
+
+# STEP 2 — Save File
+
+Press:
+
+```text id="x1q7nl"
+CTRL + X
+Y
+ENTER
+```
+
+---
+
+# STEP 3 — Reload bashrc
+
+Run:
+
+```bash id="b9r4wc"
+source ~/.bashrc
+```
+
+---
+
+# STEP 4 — Configure Hadoop Java Path
+
+Run:
+
+```bash id="m2v8zp"
+nano /usr/local/hadoop/etc/hadoop/hadoop-env.sh
+```
+
+Add:
+
+```bash id="q5x1rn"
+export JAVA_HOME=/usr/lib/jvm/java-8-openjdk-amd64
+```
+
+Save and exit.
+
+---
+
+# STEP 5 — Check Hadoop
+
+Run:
+
+```bash id="f7m3vk"
+hadoop version
+```
+
+Now Hadoop should work.
+
+---
+
+# PART 8 — CONFIGURE HDFS
+
+# STEP 1 — Create Storage Folders
+
+Run:
+
+```bash id="n8q4py"
+mkdir -p ~/hdfs/namenode
+mkdir -p ~/hdfs/datanode
+```
+
+---
+
+# STEP 2 — Go to Hadoop Config Folder
+
+Run:
+
+```bash id="v4r9tx"
+cd /usr/local/hadoop/etc/hadoop
+```
+
+---
+
+# STEP 3 — Configure core-site.xml
+
+Run:
+
+```bash id="p7x2mq"
+nano core-site.xml
+```
+
+Inside `<configuration>` add:
+
+```xml id="z3n6rv"
+<property>
+   <name>fs.defaultFS</name>
+   <value>hdfs://localhost:9000</value>
+</property>
+```
+
+Save.
+
+---
+
+# STEP 4 — Configure hdfs-site.xml
+
+Run:
+
+```bash id="u5m1kp"
+nano hdfs-site.xml
+```
+
+Add inside `<configuration>`:
+
+```xml id="e8q7wn"
+<property>
+   <name>dfs.replication</name>
+   <value>1</value>
+</property>
+
+<property>
+   <name>dfs.namenode.name.dir</name>
+   <value>file:///home/$USER/hdfs/namenode</value>
+</property>
+
+<property>
+   <name>dfs.datanode.data.dir</name>
+   <value>file:///home/$USER/hdfs/datanode</value>
+</property>
+```
+
+Save.
+
+---
+
+# PART 9 — FORMAT HADOOP
+
+Run:
+
+```bash id="w1v8qt"
+hdfs namenode -format
+```
+
+If successful:
+
+```text id="r4m6pn"
+Storage directory has been successfully formatted
+```
+
+---
+
+# PART 10 — START HADOOP
+
+Run:
+
+```bash id="y9q2mx"
+start-dfs.sh
+```
+
+Then:
+
+```bash id="k3v7rp"
+start-yarn.sh
+```
+
+---
+
+# STEP — Verify Services
+
+Run:
+
+```bash id="m6x4tn"
+jps
+```
+
+Expected:
+
+```text id="t8q5vl"
+NameNode
+DataNode
+ResourceManager
+NodeManager
+```
+
+---
+
+# PART 11 — OPEN HADOOP WEB UI
+
+Open browser.
+
+## HDFS
+
+```text id="x7m1qp"
+http://localhost:9870
+```
+
+## YARN
+
+```text id="c5r8nw"
+http://localhost:8088
+```
+
+---
+
+# PART 12 — CHECK IMPALA INSTALLED OR NOT
+
+Run:
+
+```bash id="v2m6rk"
+impala-shell
+```
+
+---
+
+## If Installed
+
+You’ll see:
+
+```text id="b4q9xt"
+Connected to localhost:21000
+```
+
+---
+
+## If NOT Installed
+
+You’ll see:
+
+```text id="z8m3py"
+command not found
+```
+
+---
+
+# IMPORTANT NOTE ABOUT IMPALA
+
+Native Impala installation on WSL is difficult.
+
+Most students do:
+
+| Tool          | Use                 |
+| ------------- | ------------------- |
+| Hadoop + Hive | Manual Installation |
+| Impala        | Cloudera VM         |
+
+---
+
+# EASIER OPTION — INSTALL HIVE
+
+Install:
+
+## Apache Hive
+
+Hive supports SQL-like queries and is easier.
+
+---
+
+# PART 13 — PERFORM PRACTICAL
+
+# STEP 1 — Open Hive or Impala Shell
+
+Example:
+
+```bash id="g1x8mw"
+impala-shell
+```
+
+OR
+
+```bash id="r6q3tp"
+hive
+```
+
+---
+
+# STEP 2 — Create Database
+
+```sql id="u9m4vk"
+CREATE DATABASE college;
+```
+
+---
+
+# STEP 3 — Use Database
+
+```sql id="x2q7rn"
+USE college;
+```
+
+---
+
+# STEP 4 — Create Table
+
+```sql id="m5v1pt"
+CREATE TABLE students(
+ id INT,
+ name STRING,
+ branch STRING,
+ age INT
+);
+```
+
+---
+
+# STEP 5 — Insert Data
+
+```sql id="p8x4qm"
+INSERT INTO students VALUES
+(1,'Rohan','AI',21),
+(2,'Amit','Cybersecurity',22),
+(3,'Priya','Data Science',20);
+```
+
+---
+
+# STEP 6 — Display Data
+
+```sql id="k7m2vx"
+SELECT * FROM students;
+```
+
+---
+
+# STEP 7 — Run Queries
+
+## Filter
+
+```sql id="c4q8rn"
+SELECT * FROM students WHERE age > 20;
+```
+
+---
+
+## Count
+
+```sql id="v1m5tk"
+SELECT COUNT(*) FROM students;
+```
+
+---
+
+## Describe Table
+
+```sql id="z6x3wp"
+DESCRIBE students;
+```
+
+---
+
+# FINAL PRACTICAL FLOW
+
+```text id="y3q7mn"
+Install Ubuntu
+↓
+Install Java
+↓
+Install Hadoop
+↓
+Configure Hadoop
+↓
+Start Hadoop
+↓
+Install/Run Impala
+↓
+Create Database
+↓
+Create Table
+↓
+Insert Data
+↓
+Run Queries
+```
